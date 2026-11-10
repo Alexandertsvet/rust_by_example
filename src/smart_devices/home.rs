@@ -9,7 +9,7 @@ use super::room::Room;
 ///
 /// Комнаты можно получать по индексу (включая мутабельный доступ),
 /// а через них — добираться до устройств:
-/// `house.get_room(0).get_device(1)`.
+/// `house.room(0).get_device(1)`.
 ///
 /// # Examples
 ///
@@ -17,22 +17,24 @@ use super::room::Room;
 /// use smart_home::smart_devices::home::SmartHouse;
 /// use smart_home::smart_devices::room::Room;
 /// use smart_home::smart_devices::smart_devices_mod::SmartDevice;
-/// use smart_home::smart_devices::thermometer::SmartTermometr;
+/// use smart_home::smart_devices::thermometer::SmartThermometer;
 ///
 /// let house = SmartHouse::new(
 ///     "Мой дом".to_string(),
 ///     vec![
 ///         Room::new(
 ///             "Гостиная".to_string(),
-///             vec![SmartDevice::Thermometer(SmartTermometr::new("Т".to_string(), 22))],
+///             vec![SmartDevice::Thermometer(SmartThermometer::new("Т".to_string(), 22))],
 ///         ),
 ///     ],
 /// );
 ///
 /// assert_eq!(house.name, "Мой дом");
 /// assert_eq!(house.rooms.len(), 1);
-/// assert_eq!(house.get_room(0).name, "Гостиная");
+/// assert_eq!(house.room(0).name, "Гостиная");
 /// ```
+
+#[derive(Debug)]
 pub struct SmartHouse {
     /// Имя дома (например, «Мой дом» или «Дача»).
     pub name: String,
@@ -78,16 +80,16 @@ impl SmartHouse {
     ///     "Дом".to_string(),
     ///     vec![Room::new("Кухня".to_string(), vec![])],
     /// );
-    /// assert_eq!(house.get_room(0).name, "Кухня");
+    /// assert_eq!(house.room(0).name, "Кухня");
     /// ```
     ///
     /// ```should_panic
     /// use smart_home::smart_devices::home::SmartHouse;
     ///
     /// let house = SmartHouse::new("Пустой".to_string(), vec![]);
-    /// house.get_room(0); // паника: индекс вне границ
+    /// house.room(0); // паника: индекс вне границ
     /// ```
-    pub fn get_room(&self, index: usize) -> &Room {
+    pub fn room(&self, index: usize) -> &Room {
         if index >= self.rooms.len() {
             panic!(
                 "Индекс комнаты {} выходит за пределы дома {}!",
@@ -101,12 +103,12 @@ impl SmartHouse {
     ///
     /// Позволяет изменять комнату на месте: добавлять/удалять устройства
     /// через публичное поле `devices` или менять состояние существующих
-    /// устройств через [`Room::get_device_mut`].
+    /// устройств через [`Room::device_mut`].
     ///
     /// # Panics
     ///
     /// Паникует, если `index >= self.rooms.len()`. Сообщение содержит
-    /// индекс и имя дома, как у [`get_room`](SmartHouse::get_room).
+    /// индекс и имя дома, как у [`room`](SmartHouse::room).
     ///
     /// # Examples
     ///
@@ -114,7 +116,7 @@ impl SmartHouse {
     /// use smart_home::smart_devices::home::SmartHouse;
     /// use smart_home::smart_devices::room::Room;
     /// use smart_home::smart_devices::smart_devices_mod::SmartDevice;
-    /// use smart_home::smart_devices::socket::SmartSocet;
+    /// use smart_home::smart_devices::socket::SmartSocket;
     ///
     /// let mut house = SmartHouse::new(
     ///     "Дом".to_string(),
@@ -122,14 +124,13 @@ impl SmartHouse {
     /// );
     ///
     /// // Добавляем устройство в комнату через мутабельную ссылку
-    /// house.get_room_mut(0).devices.push(
-    ///     SmartDevice::Socket(SmartSocet::new("Р".to_string(), false, 100)),
+    /// house.room_mut(0).devices.push(
+    ///     SmartDevice::Socket(SmartSocket::new("Р".to_string(), false, 100)),
     /// );
     ///
     /// // Меняем состояние устройства «на месте»
-    /// if let SmartDevice::Socket(s) = house.get_room_mut(0).get_device_mut(0) {
+    /// if let SmartDevice::Socket(s) = house.room_mut(0).device_mut(0) {
     ///     s.turn_on();
-    ///     s.set_power(750);
     /// }
     /// ```
     ///
@@ -137,9 +138,9 @@ impl SmartHouse {
     /// use smart_home::smart_devices::home::SmartHouse;
     ///
     /// let mut house = SmartHouse::new("Пустой".to_string(), vec![]);
-    /// house.get_room_mut(0); // паника: индекс вне границ
+    /// house.room_mut(0); // паника: индекс вне границ
     /// ```
-    pub fn get_room_mut(&mut self, index: usize) -> &mut Room {
+    pub fn room_mut(&mut self, index: usize) -> &mut Room {
         if index >= self.rooms.len() {
             panic!(
                 "Индекс комнаты {} выходит за пределы дома {}!",
@@ -173,13 +174,13 @@ impl SmartHouse {
     /// use smart_home::smart_devices::home::SmartHouse;
     /// use smart_home::smart_devices::room::Room;
     /// use smart_home::smart_devices::smart_devices_mod::SmartDevice;
-    /// use smart_home::smart_devices::thermometer::SmartTermometr;
+    /// use smart_home::smart_devices::thermometer::SmartThermometer;
     ///
     /// let house = SmartHouse::new(
     ///     "Дача".to_string(),
     ///     vec![Room::new(
     ///         "Спальня".to_string(),
-    ///         vec![SmartDevice::Thermometer(SmartTermometr::new("Т".to_string(), 18))],
+    ///         vec![SmartDevice::Thermometer(SmartThermometer::new("Т".to_string(), 18))],
     ///     )],
     /// );
     /// house.print_report();
@@ -190,13 +191,16 @@ impl SmartHouse {
     /// // Термометр Т: Текущая температура: 18°C
     /// // =================================
     /// ```
-    pub fn print_report(&self) {
+    pub fn print_report(&self) -> String {
+        let mut report = format!("{{\"Отчет умного дома\":\"{}\"}}\n", self.name);
         println!("=================================\n");
         println!("=== ОТЧЕТ ПО ДОМУ: {} ===", self.name);
         for room in &self.rooms {
-            room.print_report();
+            let res = room.print_report();
+            report.push_str(&res);
         }
         println!("=================================\n");
+        report
     }
 }
 
@@ -207,17 +211,17 @@ mod tests {
     use crate::smart_devices::functions::ReportDevice;
     use crate::smart_devices::room::Room;
     use crate::smart_devices::smart_devices_mod::SmartDevice;
-    use crate::smart_devices::socket::SmartSocet;
-    use crate::smart_devices::thermometer::SmartTermometr;
+    use crate::smart_devices::socket::SmartSocket;
+    use crate::smart_devices::thermometer::SmartThermometer;
 
     // --- Вспомогательные конструкторы ---
 
     fn thermometer(name: &str, temp: i64) -> SmartDevice {
-        SmartDevice::Thermometer(SmartTermometr::new(name.to_string(), temp))
+        SmartDevice::Thermometer(SmartThermometer::new(name.to_string(), temp))
     }
 
     fn socket(name: &str, is_on: bool, power: u64) -> SmartDevice {
-        SmartDevice::Socket(SmartSocet::new(name.to_string(), is_on, power))
+        SmartDevice::Socket(SmartSocket::new(name.to_string(), is_on, power))
     }
 
     fn empty_room(name: &str) -> Room {
@@ -258,61 +262,61 @@ mod tests {
         assert!(h.rooms.is_empty());
     }
 
-    // --- get_room ---
+    // --- room ---
 
     #[test]
-    fn test_get_room_returns_first() {
+    fn test_room_returns_first() {
         let h = house_with_rooms();
-        assert_eq!(h.get_room(0).name, "Гостиная");
+        assert_eq!(h.room(0).name, "Гостиная");
     }
 
     #[test]
-    fn test_get_room_returns_second() {
+    fn test_room_returns_second() {
         let h = house_with_rooms();
-        assert_eq!(h.get_room(1).name, "Кладовая");
+        assert_eq!(h.room(1).name, "Кладовая");
     }
 
     #[test]
-    fn test_get_room_gives_access_to_devices() {
+    fn test_room_gives_access_to_devices() {
         let h = house_with_rooms();
-        let room = h.get_room(0);
+        let room = h.room(0);
         assert_eq!(room.devices.len(), 2);
-        assert_eq!(room.get_device(0).name(), "Термометр");
-        assert_eq!(room.get_device(1).name(), "Розетка");
+        assert_eq!(room.device(0).name(), "Термометр");
+        assert_eq!(room.device(1).name(), "Розетка");
     }
 
     #[test]
     #[should_panic(expected = "выходит за пределы дома")]
-    fn test_get_room_index_out_of_bounds() {
+    fn test_room_index_out_of_bounds() {
         let h = house_with_rooms();
-        h.get_room(2);
+        h.room(2);
     }
 
     #[test]
     #[should_panic(expected = "выходит за пределы дома")]
-    fn test_get_room_on_empty_house_panics() {
+    fn test_room_on_empty_house_panics() {
         let h = empty_house();
-        h.get_room(0);
+        h.room(0);
     }
 
     #[test]
     #[should_panic(expected = "Мой дом")]
-    fn test_get_room_panic_message_contains_house_name() {
+    fn test_room_panic_message_contains_house_name() {
         let h = house_with_rooms();
-        h.get_room(99);
+        h.room(99);
     }
 
     #[test]
     #[should_panic(expected = "Индекс комнаты 5")]
-    fn test_get_room_panic_message_contains_index() {
+    fn test_room_panic_message_contains_index() {
         let h = house_with_rooms();
-        h.get_room(5);
+        h.room(5);
     }
 
-    // --- get_room_mut ---
+    // --- room_mut ---
 
     #[test]
-    fn test_get_room_mut_allows_modification() {
+    fn test_room_mut_allows_modification() {
         let mut h = SmartHouse::new(
             "Дом".to_string(),
             vec![Room::new(
@@ -321,48 +325,46 @@ mod tests {
             )],
         );
         // Меняем устройство внутри комнаты через мутабельную ссылку на комнату
-        if let SmartDevice::Socket(s) = h.get_room_mut(0).get_device_mut(0) {
+        if let SmartDevice::Socket(s) = h.room_mut(0).device_mut(0) {
             s.turn_on();
-            s.set_power(750);
         } else {
             panic!("Ожидался вариант Socket");
         }
         // Проверяем через неизменяемый доступ
-        if let SmartDevice::Socket(s) = h.get_room(0).get_device(0) {
+        if let SmartDevice::Socket(s) = h.room(0).device(0) {
             assert!(s.is_enabled());
-            assert_eq!(s.get_power(), 750);
         } else {
             panic!("Ожидался вариант Socket");
         }
     }
 
     #[test]
-    fn test_get_room_mut_can_add_device() {
+    fn test_room_mut_can_add_device() {
         let mut h = SmartHouse::new("Дом".to_string(), vec![empty_room("Кухня")]);
-        h.get_room_mut(0).devices.push(thermometer("Новый", 20));
-        assert_eq!(h.get_room(0).devices.len(), 1);
-        assert_eq!(h.get_room(0).get_device(0).name(), "Новый");
+        h.room_mut(0).devices.push(thermometer("Новый", 20));
+        assert_eq!(h.room(0).devices.len(), 1);
+        assert_eq!(h.room(0).device(0).name(), "Новый");
     }
 
     #[test]
-    fn test_get_room_mut_does_not_change_house_name() {
+    fn test_room_mut_does_not_change_house_name() {
         let mut h = house_with_rooms();
-        let _ = h.get_room_mut(0);
+        let _ = h.room_mut(0);
         assert_eq!(h.name, "Мой дом");
     }
 
     #[test]
     #[should_panic(expected = "выходит за пределы дома")]
-    fn test_get_room_mut_index_out_of_bounds() {
+    fn test_room_mut_index_out_of_bounds() {
         let mut h = house_with_rooms();
-        h.get_room_mut(2);
+        h.room_mut(2);
     }
 
     #[test]
     #[should_panic(expected = "выходит за пределы дома")]
-    fn test_get_room_mut_on_empty_house_panics() {
+    fn test_room_mut_on_empty_house_panics() {
         let mut h = empty_house();
-        h.get_room_mut(0);
+        h.room_mut(0);
     }
 
     // --- print_report ---
@@ -386,7 +388,7 @@ mod tests {
     #[test]
     fn test_print_report_does_not_panic_after_mutation() {
         let mut h = house_with_rooms();
-        if let SmartDevice::Socket(s) = h.get_room_mut(0).get_device_mut(1) {
+        if let SmartDevice::Socket(s) = h.room_mut(0).device_mut(1) {
             s.turn_off();
         }
         h.print_report();
@@ -414,10 +416,10 @@ mod tests {
     fn test_nested_access_house_room_device() {
         let h = house_with_rooms();
         // Дом -> комната 0 -> устройство 0 (термометр)
-        let device = h.get_room(0).get_device(0);
+        let device = h.room(0).device(0);
         assert_eq!(device.name(), "Термометр");
         if let SmartDevice::Thermometer(t) = device {
-            assert_eq!(t.get_temperature(), 22);
+            assert_eq!(t.temperature(), 22);
         } else {
             panic!("Ожидался вариант Thermometer");
         }

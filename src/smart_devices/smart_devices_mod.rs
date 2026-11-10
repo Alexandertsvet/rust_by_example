@@ -1,11 +1,11 @@
 use super::functions::ReportDevice;
-use super::socket::SmartSocet;
-use super::thermometer::SmartTermometr;
+use super::socket::SmartSocket;
+use super::thermometer::SmartThermometer;
 
 /// Устройство умного дома — перечисление поддерживаемых типов.
 ///
 /// Каждый вариант оборачивает конкретную структуру устройства:
-/// [`SmartTermometr`] или [`SmartSocet`]. Перечисление реализует
+/// [`SmartThermometer`] или [`SmartSocket`]. Перечисление реализует
 /// типаж [`ReportDevice`], делегируя вызовы `name` и `print_status`
 /// внутреннему устройству через `match`.
 ///
@@ -18,12 +18,12 @@ use super::thermometer::SmartTermometr;
 ///
 /// ```
 /// use smart_home::smart_devices::smart_devices_mod::SmartDevice;
-/// use smart_home::smart_devices::thermometer::SmartTermometr;
-/// use smart_home::smart_devices::socket::SmartSocet;
+/// use smart_home::smart_devices::thermometer::SmartThermometer;
+/// use smart_home::smart_devices::socket::SmartSocket;
 /// use smart_home::smart_devices::functions::ReportDevice;
 ///
-/// let t = SmartDevice::Thermometer(SmartTermometr::new("Кухня".to_string(), 22));
-/// let s = SmartDevice::Socket(SmartSocet::new("Офис".to_string(), true, 300));
+/// let t = SmartDevice::Thermometer(SmartThermometer::new("Кухня".to_string(), 22));
+/// let s = SmartDevice::Socket(SmartSocket::new("Офис".to_string(), true, 300));
 ///
 /// assert_eq!(t.name(), "Кухня");
 /// assert_eq!(s.name(), "Офис");
@@ -35,27 +35,27 @@ use super::thermometer::SmartTermometr;
 /// ```
 #[derive(Debug)]
 pub enum SmartDevice {
-    /// Термометр — см. [`SmartTermometr`].
-    Thermometer(SmartTermometr),
-    /// Розетка — см. [`SmartSocet`].
-    Socket(SmartSocet),
+    /// Термометр — см. [`SmartThermometer`].
+    Thermometer(SmartThermometer),
+    /// Розетка — см. [`SmartSocket`].
+    Socket(SmartSocket),
 }
 
 impl ReportDevice for SmartDevice {
     /// Возвращает имя внутреннего устройства.
     ///
     /// Делегирует вызов соответствующему варианту:
-    /// [`SmartTermometr::name`](super::thermometer::SmartTermometr)
-    /// или [`SmartSocet::name`](super::socket::SmartSocet).
+    /// [`SmartThermometer::name`](super::thermometer::SmartThermometer)
+    /// или [`SmartSocket::name`](super::socket::SmartSocket).
     ///
     /// # Examples
     ///
     /// ```
     /// use smart_home::smart_devices::smart_devices_mod::SmartDevice;
-    /// use smart_home::smart_devices::thermometer::SmartTermometr;
+    /// use smart_home::smart_devices::thermometer::SmartThermometer;
     /// use smart_home::smart_devices::functions::ReportDevice;
     ///
-    /// let d = SmartDevice::Thermometer(SmartTermometr::new("Зал".to_string(), 20));
+    /// let d = SmartDevice::Thermometer(SmartThermometer::new("Зал".to_string(), 20));
     /// assert_eq!(d.name(), "Зал");
     /// ```
     fn name(&self) -> &str {
@@ -68,18 +68,18 @@ impl ReportDevice for SmartDevice {
     /// Печатает статус внутреннего устройства.
     ///
     /// Делегирует вызов соответствующему варианту:
-    /// [`SmartTermometr::print_status`](super::thermometer::SmartTermometr)
-    /// или [`SmartSocet::print_status`](super::socket::SmartSocet).
+    /// [`SmartThermometer::print_status`](super::thermometer::SmartThermometer)
+    /// или [`SmartSocket::print_status`](super::socket::SmartSocket).
     /// Формат вывода зависит от типа устройства.
     ///
     /// # Examples
     ///
     /// ```
     /// use smart_home::smart_devices::smart_devices_mod::SmartDevice;
-    /// use smart_home::smart_devices::socket::SmartSocet;
+    /// use smart_home::smart_devices::socket::SmartSocket;
     /// use smart_home::smart_devices::functions::ReportDevice;
     ///
-    /// let d = SmartDevice::Socket(SmartSocet::new("Кухня".to_string(), true, 1500));
+    /// let d = SmartDevice::Socket(SmartSocket::new("Кухня".to_string(), true, 1500));
     /// d.print_status(); // Розетка Кухня: Статус: Включена, Мощность: 1500 Вт
     /// ```
     fn print_status(&self) {
@@ -97,11 +97,11 @@ mod tests {
     // --- Вспомогательные функции ---
 
     fn thermometer(name: &str, temp: i64) -> SmartDevice {
-        SmartDevice::Thermometer(SmartTermometr::new(name.to_string(), temp))
+        SmartDevice::Thermometer(SmartThermometer::new(name.to_string(), temp))
     }
 
     fn socket(name: &str, is_on: bool, power: u64) -> SmartDevice {
-        SmartDevice::Socket(SmartSocet::new(name.to_string(), is_on, power))
+        SmartDevice::Socket(SmartSocket::new(name.to_string(), is_on, power))
     }
 
     #[test]
@@ -158,8 +158,8 @@ mod tests {
     fn test_thermometer_inner_state_accessible() {
         let d = thermometer("Кухня", 22);
         if let SmartDevice::Thermometer(t) = &d {
-            assert_eq!(t.get_temperature(), 22);
-            assert_eq!(t.get_name(), "Кухня");
+            assert_eq!(t.temperature(), 22);
+            assert_eq!(t.name(), "Кухня");
         } else {
             panic!("Ожидался вариант Thermometer");
         }
@@ -170,8 +170,8 @@ mod tests {
         let d = socket("Гостиная", true, 1500);
         if let SmartDevice::Socket(s) = &d {
             assert!(s.is_enabled());
-            assert_eq!(s.get_power(), 1500);
-            assert_eq!(s.get_name(), "Гостиная");
+            assert_eq!(s.power(), 1500);
+            assert_eq!(s.name(), "Гостиная");
         } else {
             panic!("Ожидался вариант Socket");
         }
@@ -181,7 +181,7 @@ mod tests {
     fn test_socket_off_inner_power_is_zero() {
         let d = socket("Тест", false, 1500);
         if let SmartDevice::Socket(s) = &d {
-            assert_eq!(s.get_power(), 0);
+            assert_eq!(s.power(), 0);
         } else {
             panic!("Ожидался вариант Socket");
         }

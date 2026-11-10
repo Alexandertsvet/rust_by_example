@@ -8,8 +8,8 @@
 //!
 //! ## Основные возможности
 //!
-//! - Создание устройств умного дома: [`SmartTermometr`](smart_devices::thermometer::SmartTermometr)
-//!   и [`SmartSocet`](smart_devices::socket::SmartSocet).
+//! - Создание устройств умного дома: [`SmartThermometer`](smart_devices::thermometer::SmartThermometer)
+//!   и [`SmartSocket`](smart_devices::socket::SmartSocket).
 //! - Объединение разнотипных устройств в [`SmartDevice`](smart_devices::smart_devices_mod::SmartDevice).
 //! - Создание комнат ([`Room`](smart_devices::room::Room)) с именем и списком устройств.
 //! - Создание дома ([`SmartHouse`](smart_devices::home::SmartHouse)) с именем и списком комнат.
@@ -24,22 +24,22 @@
 //! use smart_home::smart_devices::home::SmartHouse;
 //! use smart_home::smart_devices::room::Room;
 //! use smart_home::smart_devices::smart_devices_mod::SmartDevice;
-//! use smart_home::smart_devices::thermometer::SmartTermometr;
-//! use smart_home::smart_devices::socket::SmartSocet;
+//! use smart_home::smart_devices::thermometer::SmartThermometer;
+//! use smart_home::smart_devices::socket::SmartSocket;
 //!
 //! let house = SmartHouse::new(
 //!     "Мой дом".to_string(),
 //!     vec![Room::new(
 //!         "Гостиная".to_string(),
 //!         vec![
-//!             SmartDevice::Thermometer(SmartTermometr::new("Термометр".to_string(), 22)),
-//!             SmartDevice::Socket(SmartSocet::new("Розетка".to_string(), true, 500)),
+//!             SmartDevice::Thermometer(SmartThermometer::new("Термометр".to_string(), 22)),
+//!             SmartDevice::Socket(SmartSocket::new("Розетка".to_string(), true, 500)),
 //!         ],
 //!     )],
 //! );
 //!
 //! assert_eq!(house.name, "Мой дом");
-//! assert_eq!(house.get_room(0).name, "Гостиная");
+//! assert_eq!(house.room(0).name, "Гостиная");
 //! house.print_report();
 //! ```
 //!

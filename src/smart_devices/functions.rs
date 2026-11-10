@@ -60,8 +60,8 @@ pub fn get_random_number(start: i64, end: i64) -> i64 {
 
 /// Общий интерфейс устройства умного дома.
 ///
-/// Реализуется конкретными устройствами ([`SmartTermometr`](super::thermometer::SmartTermometr),
-/// [`SmartSocet`](super::socket::SmartSocet)) и их обёрткой
+/// Реализуется конкретными устройствами ([`SmartThermometer`](super::thermometer::SmartThermometer),
+/// [`SmartSocket`](super::socket::SmartSocket)) и их обёрткой
 /// [`SmartDevice`](super::smart_devices_mod::SmartDevice).
 /// Позволяет единообразно получать имя и печатать статус устройства
 /// в отчётах комнат и дома.

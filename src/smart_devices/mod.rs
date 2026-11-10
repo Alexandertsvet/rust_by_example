@@ -23,16 +23,16 @@ pub mod room;
 
 /// Перечисление устройств умного дома.
 ///
-/// Содержит `SmartDevice` — обёртку над `SmartTermometr` и `SmartSocet`,
+/// Содержит `SmartDevice` — обёртку над `SmartThermometer` и `SmartSocket`,
 /// реализующую `ReportDevice`.
 pub mod smart_devices_mod;
 
 /// Умная розетка.
 ///
-/// Содержит `SmartSocet` — устройство с состоянием включения и мощностью.
+/// Содержит `SmartSocket` — устройство с состоянием включения и мощностью.
 pub mod socket;
 
 /// Умный термометр.
 ///
-/// Содержит `SmartTermometr` — устройство с текущей температурой.
+/// Содержит `SmartThermometer` — устройство с текущей температурой.
 pub mod thermometer;
