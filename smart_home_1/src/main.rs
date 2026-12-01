@@ -50,7 +50,9 @@ fn main() {
     smart_house.room_mut(1).devices.push(t2_room2);
     smart_house.room_mut(1).devices.push(s1_room2);
     // отчет по всему дому
-    smart_house.print_report();
+    let result = smart_house.print_report();
+
+    println!("{}", result);
     // выключает розетку (телевизор) в 1 комнате
     let device = smart_house.room_mut(0).device_mut(2);
     // если устройство является розеткой, то можно вызвать метод `turn_off`
