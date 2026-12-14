@@ -1,3 +1,4 @@
+#![allow(unused_mut)]
 use smart_devices_lib::macro_room;
 use smart_devices_lib::smart_devices::home::SmartHome;
 use smart_devices_lib::smart_devices::room;
@@ -52,9 +53,10 @@ fn main() {
         println!("{}", kitchen_ref.print_report());
     }
     println!("//отчет по отделбному устройству");
-    if let Ok(SmartDevice::Socket(socet_holl)) = smart_home.device("холл_1_этаж", "розетка у двери"){
-        socet_holl.print_status(); 
-        }
+    if let Ok(SmartDevice::Socket(socet_holl)) = smart_home.device("холл_1_этаж", "розетка у двери")
+    {
+        socet_holl.print_status();
+    }
 
     println!("Демонстрация обработки ошибок:");
     match smart_home.device("Спальня", "розетка у двери") {

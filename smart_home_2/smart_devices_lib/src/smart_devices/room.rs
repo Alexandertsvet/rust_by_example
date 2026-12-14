@@ -75,9 +75,9 @@ impl Room {
 
 #[cfg(test)]
 mod tests {
-    use crate::smart_devices::smart_devices_trait::ReportDevice;
     use super::*;
     use crate::smart_devices::smart_devices_mod::SmartDevice;
+    use crate::smart_devices::smart_devices_trait::ReportDevice;
     use crate::smart_devices::socket::SmartSocket;
     use crate::smart_devices::thermometer::SmartThermometer;
 

@@ -107,9 +107,9 @@ impl SmartHome {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::smart_devices::smart_devices_trait::ReportDevice;
     use crate::smart_devices::room::Room;
     use crate::smart_devices::smart_devices_mod::SmartDevice;
+    use crate::smart_devices::smart_devices_trait::ReportDevice;
     use crate::smart_devices::socket::SmartSocket;
     use crate::smart_devices::thermometer::SmartThermometer;
 
@@ -299,7 +299,8 @@ mod tests {
             room_with_thermometer("Кухня", "Термометр 1", "Т1", 22),
         );
 
-        if let Ok(SmartDevice::Thermometer(t)) = home.device_mut("Кухня", "Термометр 1") {
+        if let Ok(SmartDevice::Thermometer(t)) = home.device_mut("Кухня", "Термометр 1")
+        {
             t.set_temperature(30);
         } else {
             panic!("Ожидался термометр");
