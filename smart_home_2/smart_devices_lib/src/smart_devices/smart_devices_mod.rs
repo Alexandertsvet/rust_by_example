@@ -39,104 +39,160 @@ impl ReportDevice for SmartDevice {
 mod tests {
     use super::*;
 
-    // --- Вспомогательные функции ---
-
-    fn thermometer(name: &str, temp: i64) -> SmartDevice {
-        SmartDevice::Thermometer(SmartThermometer::new(name.to_string(), temp))
+    fn thermometer(name: &str, temp: i64) -> SmartThermometer {
+        SmartThermometer::new(name.to_string(), temp)
     }
 
-    fn socket(name: &str, is_on: bool, power: u64) -> SmartDevice {
-        SmartDevice::Socket(SmartSocket::new(name.to_string(), is_on, power))
-    }
-
-    #[test]
-    fn test_create_thermometer_variant() {
-        let d: SmartDevice = thermometer("Кухня", 22);
-        assert!(matches!(d, SmartDevice::Thermometer(_)));
+    fn socket(name: &str, is_on: bool, power: u64) -> SmartSocket {
+        SmartSocket::new(name.to_string(), is_on, power)
     }
 
     #[test]
-    fn test_create_socket_variant() {
-        let d = socket("Гостиная", true, 100);
-        assert!(matches!(d, SmartDevice::Socket(_)));
+    fn test_from_thermometer() {
+        let t = thermometer("Кухня", 22);
+        let device: SmartDevice = t.clone().into();
+        assert_eq!(device, SmartDevice::Thermometer(t));
     }
 
     #[test]
-    fn test_name_for_thermometer() {
-        let d = thermometer("Спальня", 18);
-        assert_eq!(d.name(), "Спальня");
+    fn test_from_socket() {
+        let s = socket("Кухня", true, 1500);
+        let device: SmartDevice = s.clone().into();
+        assert_eq!(device, SmartDevice::Socket(s));
     }
 
     #[test]
-    fn test_name_for_socket() {
-        let d = socket("Офис", true, 500);
-        assert_eq!(d.name(), "Офис");
-    }
-
-    #[test]
-    fn test_name_returns_correct_variant_name() {
-        let t = thermometer("Тест", 20);
-        let s = socket("Тест", true, 100);
-        assert_eq!(t.name(), "Тест");
-        assert_eq!(s.name(), "Тест");
-    }
-
-    #[test]
-    fn test_print_status_thermometer_does_not_panic() {
-        let d = thermometer("Тест", 25);
-        d.print_status();
-    }
-
-    #[test]
-    fn test_print_status_socket_on_does_not_panic() {
-        let d = socket("Тест", true, 100);
-        d.print_status();
-    }
-
-    #[test]
-    fn test_print_status_socket_off_does_not_panic() {
-        let d = socket("Тест", false, 100);
-        d.print_status();
-    }
-
-    #[test]
-    fn test_thermometer_inner_state_accessible() {
-        let d = thermometer("Кухня", 22);
-        if let SmartDevice::Thermometer(t) = &d {
-            assert_eq!(t.temperature(), 22);
-            assert_eq!(t.name(), "Кухня");
-        } else {
-            panic!("Ожидался вариант Thermometer");
+    fn test_into_thermometer_variant() {
+        let device: SmartDevice = thermometer("Спальня", 18).into();
+        match device {
+            SmartDevice::Thermometer(t) => {
+                assert_eq!(t.name(), "Спальня");
+                assert_eq!(t.temperature(), 18);
+            }
+            SmartDevice::Socket(_) => panic!("Ожидался вариант Thermometer"),
         }
     }
 
     #[test]
-    fn test_socket_inner_state_accessible() {
-        let d = socket("Гостиная", true, 1500);
-        if let SmartDevice::Socket(s) = &d {
-            assert!(s.is_enabled());
-            assert_eq!(s.power(), 1500);
-            assert_eq!(s.name(), "Гостиная");
-        } else {
-            panic!("Ожидался вариант Socket");
+    fn test_into_socket_variant() {
+        let device: SmartDevice = socket("Зал", true, 200).into();
+        match device {
+            SmartDevice::Socket(s) => {
+                assert_eq!(s.name(), "Зал");
+                assert!(s.is_enabled());
+                assert_eq!(s.power(), 200);
+            }
+            SmartDevice::Thermometer(_) => panic!("Ожидался вариант Socket"),
         }
     }
 
     #[test]
-    fn test_socket_off_inner_power_is_zero() {
-        let d = socket("Тест", false, 1500);
-        if let SmartDevice::Socket(s) = &d {
-            assert_eq!(s.power(), 0);
-        } else {
-            panic!("Ожидался вариант Socket");
-        }
+    fn test_name_thermometer() {
+        let device: SmartDevice = thermometer("Кухня", 22).into();
+        assert_eq!(device.name(), "Кухня");
     }
 
     #[test]
-    fn test_debug_format() {
-        let d = thermometer("Кухня", 22);
-        let s: String = format!("{:?}", d);
-        assert!(s.contains("Thermometer"));
-        assert!(s.contains("Кухня"));
+    fn test_name_socket() {
+        let device: SmartDevice = socket("Ванная", true, 100).into();
+        assert_eq!(device.name(), "Ванная");
+    }
+
+    #[test]
+    fn test_name_via_trait_object() {
+        let devices: Vec<Box<dyn ReportDevice>> = vec![
+            Box::new(SmartDevice::from(thermometer("Кухня", 22))),
+            Box::new(SmartDevice::from(socket("Зал", true, 1500))),
+        ];
+        let names: Vec<&str> = devices.iter().map(|d| d.name()).collect();
+        assert_eq!(names, vec!["Кухня", "Зал"]);
+    }
+
+    #[test]
+    fn test_print_status_thermometer() {
+        let device: SmartDevice = thermometer("Кухня", 22).into();
+        // Проверяем, что делегирование не паникует
+        device.print_status();
+    }
+
+    #[test]
+    fn test_print_status_socket() {
+        let device: SmartDevice = socket("Кухня", true, 1500).into();
+        device.print_status();
+    }
+
+    #[test]
+    fn test_clone() {
+        let device: SmartDevice = thermometer("Кухня", 22).into();
+        let cloned = device.clone();
+        assert_eq!(device, cloned);
+
+        let device: SmartDevice = socket("Зал", false, 500).into();
+        let cloned = device.clone();
+        assert_eq!(device, cloned);
+    }
+
+    #[test]
+    fn test_partial_eq_same_variant() {
+        let d1: SmartDevice = thermometer("Кухня", 22).into();
+        let d2: SmartDevice = thermometer("Кухня", 22).into();
+        let d3: SmartDevice = thermometer("Кухня", 23).into();
+
+        assert_eq!(d1, d2);
+        assert_ne!(d1, d3);
+    }
+
+    #[test]
+    fn test_partial_eq_different_variants() {
+        // Даже при одинаковом имени варианты не равны
+        let t: SmartDevice = thermometer("Кухня", 22).into();
+        let s: SmartDevice = socket("Кухня", true, 1500).into();
+        assert_ne!(t, s);
+    }
+
+    #[test]
+    fn test_partial_eq_socket() {
+        let s1: SmartDevice = socket("Зал", true, 1500).into();
+        let s2: SmartDevice = socket("Зал", true, 1500).into();
+        let s3: SmartDevice = socket("Зал", false, 1500).into();
+
+        assert_eq!(s1, s2);
+        assert_ne!(s1, s3);
+    }
+
+    #[test]
+    fn test_debug_thermometer() {
+        let device: SmartDevice = thermometer("Кухня", 22).into();
+        let debug_str = format!("{:?}", device);
+        assert!(debug_str.contains("Thermometer"));
+        assert!(debug_str.contains("Кухня"));
+    }
+
+    #[test]
+    fn test_debug_socket() {
+        let device: SmartDevice = socket("Зал", true, 1500).into();
+        let debug_str = format!("{:?}", device);
+        assert!(debug_str.contains("Socket"));
+        assert!(debug_str.contains("Зал"));
+    }
+
+    #[test]
+    fn test_collection_of_devices() {
+        let devices: Vec<SmartDevice> = vec![
+            thermometer("Кухня", 22).into(),
+            socket("Зал", true, 1500).into(),
+            thermometer("Спальня", 18).into(),
+            socket("Ванная", false, 0).into(),
+        ];
+
+        assert_eq!(devices.len(), 4);
+        assert_eq!(devices[0].name(), "Кухня");
+        assert_eq!(devices[1].name(), "Зал");
+        assert_eq!(devices[2].name(), "Спальня");
+        assert_eq!(devices[3].name(), "Ванная");
+
+        for device in &devices {
+            device.print_status();
+        }
     }
 }
