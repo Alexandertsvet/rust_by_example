@@ -1,0 +1,10 @@
+[package]
+name = "smart_home"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+smart_devices_lib = { path = "../smart_devices_lib" }
+serde.workspace = true

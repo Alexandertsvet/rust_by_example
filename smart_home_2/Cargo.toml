@@ -1,6 +1,15 @@
-[package]
-name = "smart_home_2"
+[workspace]
+resolver = "3"
+members = [
+    "smart_home",
+    "smart_devices_lib",
+]
+
+[workspace.package]
 version = "0.1.0"
 edition = "2024"
+authors = ["Tsvetkov <tsvetkov....@mail.ru>"]
+license = "MIT"
 
-[dependencies]
+[workspace.dependencies]
+serde = { version = "1.0", features = ["derive"] }
